@@ -1,0 +1,52 @@
+{
+  "summary": "Tested the backend (19 pytest tests in /app/backend/tests/test_velix_api.py: 17 passed, 2 skipped because the owner key is missing) and the frontend (Playwright at 375x667 on the Expo web preview). These backend parts work: Bearer workspace auth (401 with no token or a bad token), the wrong owner key (403), integrations showing 'locked' before unlock, marketplace install (409 on a second install), CRUD with validation for agents/teams/tasks/projects/workflows/memory/folders, workspace isolation, real AI runs (core, team, pause/resume, stop/retry, controls that return 409, and 409 for a task blocked by a dependency), the command planner (web_research is reported missing and can_execute is false), assistant SSE (several data events; the multi-turn 'Ada' test passes and the messages are saved), file upload/download/soft-delete/.bin/413, and notifications/activity/dashboard/settings. NOT TESTED: unlocking with the owner key, integrations showing 'connected', and the calendar approval -> reject flow. /app/memory/test_credentials.md is empty, the owner key is only in backend/.env, and I am not allowed to open that file. In the UI these work: the dashboard opens without login, all 5 tabs navigate, marketplace install shows Installed, Builder -> agent detail, a team with 2 agents, a task with a subtask from the FAB, Home command -> plan screen, the error for a wrong key in the Unlock sheet, files upload/download/delete that persists after reload, adding memory, an agent run -> run screen completing, and header-back. Bugs found: (1) HIGH: in a new chat the Assistant's first reply is lost in the UI. (2) The dark theme does not apply in the web preview. No deprecated Expo packages were found (no expo-av, expo-barcode-scanner or expo-background-fetch).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/conversations/{cid}/messages", "issue": "Another workspace's conversation id returns 200 [] instead of 404. No data leaks, but the behaviour does not match the other routes."},
+      {"endpoint": "POST /api/runs/{id}/control retry", "issue": "Retry rebuilds RunIn without task_id (server.py:432), so a retried task run never updates the task's status or result."},
+      {"endpoint": "PUT generic crud update", "issue": "After the update, the record is read back with find_one({'id': item_id}) and no workspace_id filter (server.py:264). It is harmless because matched_count is checked first, but the filter should be added."},
+      {"endpoint": "POST /api/workspace/bootstrap", "issue": "There is no rate limit: anyone can create unlimited workspaces."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Assistant first message in a new chat", "issue": "When a new chat is sent, setCid(c.id) runs the useEffect at assistant.tsx:40-43, which loads /conversations/{cid}/messages and calls setMsgs(serverMsgs). That overwrites the optimistic user message and the empty assistant placeholder. The streamed deltas then write to c[c.length-1] of an empty or short array, so the first reply never shows (the page stayed blank for 18s). The reply only appears after a reload. Follow-up messages work.", "testID": "assistant-send-button", "priority": "HIGH"},
+      {"component": "Settings theme", "issue": "Choosing Dark is saved (the pill stays selected after reload), but the UI stays light in the web preview. setColorScheme calls Appearance.setColorScheme, which does nothing in react-native-web (theme.ts:116-125). It probably works on native Android; to make it work everywhere, keep the theme choice in app state or a context.", "testID": "settings-theme-dark", "priority": "MEDIUM"},
+      {"component": "Toasts while a Sheet/Modal is open", "issue": "Error toasts (e.g. 'Owner key is not correct') draw under the Modal backdrop. On web the toast is dimmed; on native Android the Modal sits above the app, so the error is probably hidden. Show the error inline in the sheet.", "testID": "owner-key-submit", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Plan", "issues": ["Long 'understanding' chips (e.g. 'Read Gmail inbox with a filter for unread messages received today') spill past the card's right edge. They need flexWrap or text that wraps."]},
+      {"screen": "Global", "issues": ["Success toasts ('Team saved', 'Agent created') sit on top of the header title.", "Options/Pill chips (settings theme, max-steps, filters) are about 36px tall, below the 44px minimum touch target.", "Placeholder text for the command input and the disabled 'Run agent'/'Run team' buttons have low contrast."]},
+      {"screen": "Apps unlock sheet", "issues": ["The owner key input is shown as plain text (no secureTextEntry).", "The Sheet has no KeyboardAvoidingView, so on Android the keyboard may cover the input or the Unlock button."]},
+      {"screen": "Team new", "issues": ["Agent member options show no loading state; for a moment after the page opens the members list is empty."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_velix_api.py", "/app/test_reports/pytest/pytest_results_fast.xml", "/app/test_reports/pytest/pytest_results_ai1.xml", "/app/test_reports/pytest/pytest_results_ai2.xml"],
+  "action_items": [
+    "HIGH: Fix the Assistant race in a new chat. Do not reload messages in the [cid] effect when the cid was just created locally (use a ref flag), or merge server messages and optimistic ones instead of replacing them.",
+    "Add the owner key to /app/memory/test_credentials.md so the next run can test unlock -> connected integrations -> calendar approval with REJECT.",
+    "Make the dark theme work on web: keep the theme choice in a context or store and use it in useTheme, not only Appearance.setColorScheme.",
+    "Show sheet errors inline, or render toasts above Modals.",
+    "Add task_id to the retry RunIn in server.py:432.",
+    "Return 404 for another workspace's conversation in GET /conversations/{cid}/messages.",
+    "Plan chips: add flexWrap or let the chip text wrap. Use secureTextEntry on the owner key input. Wrap the Sheet in a KeyboardAvoidingView.",
+    "Split server.py (786 lines) into route modules."
+  ],
+  "critical_code_review_comments": [
+    "server.py is 786 lines (over 700). Split it into routers.",
+    "files.tsx open(): window.open runs after an await, so popup blockers (Safari/iOS web) may block it.",
+    "Download auth uses a 5-minute HMAC-signed link with no owner check at download time. Anyone holding the link can download the file. Acceptable, but worth noting.",
+    "The Builder requires instructions on the client, but the backend AgentIn accepts empty instructions. The two validations are inconsistent (minor).",
+    "Files store workspace_id rather than owner_id (fits this app's device-workspace model). storage_path is 'velix/uploads/<ws>/<uuid>.<ext>'. No storage key appears in any response or in EXPO_PUBLIC vars."
+  ],
+  "updated_files": ["/app/backend/tests/test_velix_api.py (new)"],
+  "success_rate": {"backend": "100% of executed tests (17/17); 2 skipped because the owner key is missing", "frontend": "about 90% (11 of 12 flows pass; the first Assistant reply is lost, and the dark theme fails on web)"},
+  "seed_data_creation": "Tests and UI runs created new device workspaces (device_name TEST_device, plus browser workspaces) holding TEST_-prefixed agents, teams, tasks, memory and conversations. Pytest deletes its own items by id. The workspaces from UI runs still hold TEST_UI_* items. No real user data or real accounts were touched, and nothing was approved.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Each new browser context creates a new workspace. Run AI tests one at a time. Owner-key tests skip unless VELIX_OWNER_KEY is exported. Never approve approvals. Run the fast tests with: pytest tests/test_velix_api.py -p no:xdist -k 'not run_ and not conversation and not command and not team_run and not calendar'. AI tests take 30-90s each.",
+  "rca_of_issue": "Assistant first reply lost. Steps: open /assistant in a new workspace or new chat, send a message, and nothing renders. Cause: assistant.tsx send() calls setCid(newId); the effect at lines 40-43 then calls api(messages).then(setMsgs), which replaces the optimistic messages while the SSE is streaming. Fix: track the just-created id in a ref and skip the fetch for it, or refetch only after done()."
+}

@@ -1,0 +1,44 @@
+{
+  "summary": "Iteration 2 retest of the fixes plus the owner-key flows. Most of them pass: the first message and reply now stay visible in a new chat; multi-turn memory works (Ada is remembered); the Dark/Light/System theme switches on web and persists after a reload; the owner key field is a password field; a wrong key shows an error toast above the sheet, near the bottom; retry keeps task_id (backend fix verified); another workspace's conversation returns 404; with the owner key, gmail, googlecalendar and notion show 'connected' with an account; Disconnect from agents and then Connect to agents works in the UI and the API; Reject in the run screen ends the run as completed with an honest output and the approval is 'rejected'. NEW HIGH BUG: once a conversation exists, the 'New chat' (+) button does not start a new conversation. The next message is added to the previous conversation. NEW MEDIUM BUG: on web, Sheets are cut off at the bottom, so the primary button (Unlock, Disconnect) and the conversation rows are partly hidden and the screen behind shows through. Also: a stop sent during the final LLM step is ignored. Deprecated packages detected: none checked in this iteration (no new packages).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/runs/{id}/control {action: stop}", "issue": "It returns {ok:true}, but if the run is in its last LLM call (single-step run, still 'planning'/'running'), the run ends as 'completed' and the stop is ignored. Reproduced: create a run, send stop at once, and the status ends as 'completed'. engine.run_agent checks control only before each LLM call (engine.py:220), and execute_run sets 'completed' with no checkpoint (engine.py:365). Approval waits handle stop correctly."},
+      {"endpoint": "POST /api/conversations/{cid}/messages (SSE)", "issue": "This is an observation, not a failure. It streams 42 data: events with content-type text/event-stream, but the first event arrives after about 12 s and all events arrive within about 1.2 s. The text seems to come in bursts, so the UI shows little progressive typing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Assistant New chat", "issue": "With at least one conversation, tapping + (or 'New conversation' in the sheet) clears the screen, but the next message goes to the previous conversation. Reproduced: send TEST_ALPHA, tap +, send TEST_BRAVO. History shows only one conversation, and after a reload it holds both ALPHA and BRAVO. Root cause: assistant.tsx:37-39 auto-selects convs.data[0] whenever cid becomes null. Because skipLoad.current still equals that id (it is never reset, line 40-45), its messages are not loaded either. Also, going back from history to a conversation created in this session will not load its messages.", "testID": "assistant-new-chat", "priority": "HIGH"},
+      {"component": "Sheet (src/ui.tsx:291-310)", "issue": "On web, the sheet ends about 40 px above the bottom. The ScrollView clips its content, so the last button is cut off and the screen behind (tab bar, input bar) shows below the sheet. This affects owner-key-submit (Playwright reports 'outside of viewport'; it needed a JS click), integration-disconnect-button, and the rows of the Assistant Conversations sheet (only the first row is partly visible). It is likely caused by the new KeyboardAvoidingView wrapper (behavior='padding' with no style or flex) around the sheet.", "testID": "owner-key-submit", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Toasts", "issues": ["Inside sheets, the toast (bottom: insets+96) sits on top of the main content: the owner key input, the Disconnect button.", "When a Sheet is open, two ToastViews (the root one and the Sheet one) render the same message at the same spot on web."]},
+      {"screen": "Run result", "issues": ["The run output shows raw markdown ('**not created**'). Render the markdown or strip it."]},
+      {"screen": "Settings (dark)", "issues": ["In dark mode, the off-state 'Approve email drafts too' switch is barely visible against the dark card."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_velix_iter2.py", "/app/backend/tests/test_velix_api.py", "/app/test_reports/pytest/pytest_iter2.xml"],
+  "action_items": [
+    "HIGH assistant.tsx: make New chat start a real new conversation. Only auto-select convs.data[0] on first mount (use an 'initialised' ref or an explicit isNewChat flag), and clear skipLoad.current when the user changes cid (newChat or picking from history).",
+    "MEDIUM ui.tsx Sheet: fix the web layout. For example, use KeyboardAvoidingView with behavior={Platform.OS==='ios'?'padding':undefined}, or give it a style, so the sheet reaches the bottom edge and the ScrollView is not clipped. Check that owner-key-submit and integration-disconnect-button can be clicked normally, and that the Conversations list shows several rows.",
+    "engine.py: call checkpoint(run) after each llm() reply and before set_status('completed'), so that stop is honoured during the final step. Or have the control API return 409 or a warning when it cannot apply.",
+    "Toast: move it above the sheet content (or to the top of the sheet), and render only one ToastView while a Modal is open.",
+    "Run result: render markdown.",
+    "Settings: raise the contrast of the off-state switch track in dark mode."
+  ],
+  "critical_code_review_comments": [
+    "assistant.tsx:45: the effect depends on `toast`. useToast() returns a new {show,msg} object every time the provider renders (whenever a toast shows), so the effect refetches messages on every toast. During a stream in an existing chat, this can replace the optimistic messages. Depend on toast.show, or memoise the context value.",
+    "server.py is still 788 lines; split it into route modules.",
+    "POST /api/workspace/reset bulk-deletes all workspace data. It was not run (test data rules); check it manually."
+  ],
+  "updated_files": ["/app/backend/tests/test_velix_iter2.py"],
+  "success_rate": {"backend": "100% of retested items (5/5); 1 minor stop-control bug found", "frontend": "80% (8/10 checks: the new-chat continuity fix passed, but New chat with an existing conversation fails; the sheet layout is clipped on web)"},
+  "seed_data_creation": "Only TEST_ workspaces created through bootstrap. They contain TEST_ tasks, runs, conversations and 2 rejected or cancelled calendar approvals; nothing was written to real Gmail, Calendar or Notion. The Gmail toggle was turned off and back on inside a TEST workspace only.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Each new browser context or bootstrap creates a new workspace, so do unlock and the follow-up checks in ONE script. The owner key is in /app/memory/test_credentials.md; export it as VELIX_OWNER_KEY for pytest. Disconnect and Connect close the sheet; Connect is reached through the card's integration-connect-{key} button. Assistant history rows: use the selector [data-testid^=assistant-conv-]:not([data-testid^=assistant-conv-delete-]). Never approve; for retry tests, stop runs while they are in waiting_approval.",
+  "rca_of_issue": "New chat bug: newChat() sets cid=null, then the effect `if (!cid && convs.data?.length) setCid(convs.data[0].id)` puts the latest conversation back right away. The load effect is skipped because skipLoad.current===that id, so the UI looks empty while send() posts to the old cid. Mitigation: add a 'draft' state so auto-select happens only once, and reset skipLoad."
+}

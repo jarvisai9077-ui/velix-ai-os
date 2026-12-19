@@ -1,0 +1,140 @@
+"""Static catalogs: marketplace agent templates, connector catalog, tool registry."""
+
+CATEGORIES = [
+    "Business", "Marketing", "Research", "Shopping", "Travel", "Productivity",
+    "Finance", "Developer", "Support", "Education", "Personal",
+]
+
+PERMISSIONS = {
+    "read_files": "Read Files",
+    "write_files": "Write Files",
+    "read_emails": "Read Emails",
+    "draft_emails": "Draft Emails",
+    "send_emails": "Send Emails",
+    "browse_websites": "Browse Websites",
+    "access_calendar": "Access Calendar",
+    "modify_tasks": "Modify Tasks",
+    "external_actions": "Execute External Actions",
+}
+
+# Tool registry. `integration` None = internal tool. `sensitive` = always needs approval.
+TOOLS = {
+    "gmail.search": {"integration": "gmail", "permission": "read_emails", "sensitive": False,
+                     "desc": "Search Gmail. args: {query: gmail search syntax, max: int<=15}"},
+    "gmail.read": {"integration": "gmail", "permission": "read_emails", "sensitive": False,
+                   "desc": "Read one email body. args: {id}"},
+    "gmail.create_draft": {"integration": "gmail", "permission": "draft_emails", "sensitive": False,
+                           "desc": "Create a Gmail draft (not sent). args: {to, subject, body}"},
+    "gmail.send": {"integration": "gmail", "permission": "send_emails", "sensitive": True,
+                   "desc": "Send an email (requires user approval). args: {to, subject, body}"},
+    "calendar.list_events": {"integration": "googlecalendar", "permission": "access_calendar", "sensitive": False,
+                             "desc": "List calendar events. args: {time_min?: RFC3339, time_max?: RFC3339, max?: int}"},
+    "calendar.create_event": {"integration": "googlecalendar", "permission": "access_calendar", "sensitive": True,
+                              "desc": "Create a calendar event (requires approval). args: {summary, start: RFC3339 with offset, end: RFC3339 with offset, description?, attendees?: [emails]}"},
+    "notion.search": {"integration": "notion", "permission": "external_actions", "sensitive": False,
+                      "desc": "Search shared Notion pages. args: {query}"},
+    "notion.read_page": {"integration": "notion", "permission": "external_actions", "sensitive": False,
+                         "desc": "Read a Notion page's text. args: {page_id}"},
+    "notion.create_page": {"integration": "notion", "permission": "external_actions", "sensitive": True,
+                           "desc": "Create a Notion page under a parent page (requires approval). args: {parent_page_id, title, content}"},
+    "memory.save": {"integration": None, "permission": None, "sensitive": False,
+                    "desc": "Save a fact to long-term memory. args: {content}"},
+    "tasks.create": {"integration": None, "permission": "modify_tasks", "sensitive": False,
+                     "desc": "Create a task in the VELIX workspace. args: {title, description?, priority?: low|medium|high}"},
+}
+
+CONNECTORS = [
+    {"key": "gmail", "name": "Gmail", "category": "Email", "icon": "mail",
+     "description": "Read emails, create drafts, send with approval", "env": "GMAIL_CONNECTION_ID",
+     "actions": ["gmail.search", "gmail.read", "gmail.create_draft", "gmail.send"], "permissions": ["read_emails", "draft_emails", "send_emails"]},
+    {"key": "googlecalendar", "name": "Google Calendar", "category": "Productivity", "icon": "calendar",
+     "description": "Read and create calendar events", "env": "GCAL_CONNECTION_ID",
+     "actions": ["calendar.list_events", "calendar.create_event"], "permissions": ["access_calendar"]},
+    {"key": "notion", "name": "Notion", "category": "Productivity", "icon": "book-open",
+     "description": "Read and write shared Notion pages", "env": "NOTION_CONNECTION_ID",
+     "actions": ["notion.search", "notion.read_page", "notion.create_page"], "permissions": ["external_actions"]},
+    {"key": "ai_models", "name": "Claude Sonnet 5.5", "category": "AI", "icon": "cpu",
+     "description": "Language model powering every agent", "env": "EMERGENT_LLM_KEY",
+     "actions": ["reasoning", "planning", "writing"], "permissions": []},
+]
+
+STEP2_CONNECTORS = [
+    ("browser", "Browser Automation", "Automation", "globe", "Navigate and act on websites"),
+    ("web_research", "Web Research", "AI", "search", "Live web search for agents"),
+    ("googlesheets", "Google Sheets", "Productivity", "grid", "Read and update spreadsheets"),
+    ("telegram", "Telegram", "Messaging", "send", "Bots and channel messages"),
+    ("whatsapp", "WhatsApp Business", "Messaging", "message-circle", "Business messaging"),
+    ("crm", "CRM Systems", "CRM", "users", "HubSpot, Salesforce, Pipedrive"),
+    ("ecommerce", "E-commerce", "Commerce", "shopping-bag", "Shopify and store data"),
+    ("travel", "Travel Services", "Travel", "map-pin", "Flights and hotels"),
+    ("maps", "Maps", "Travel", "map", "Places and directions"),
+    ("payments", "Payment Services", "Payments", "credit-card", "Payments and invoices"),
+    ("business", "Business Tools", "Business", "briefcase", "Accounting and operations"),
+]
+
+
+def _t(id, name, category, icon, badge, description, capabilities, integrations, permissions, role, instructions, goals, skills):
+    return {"id": id, "name": name, "category": category, "icon": icon, "badge": badge,
+            "description": description, "capabilities": capabilities, "integrations": integrations,
+            "permissions": permissions, "role": role, "instructions": instructions, "goals": goals, "skills": skills}
+
+
+MARKETPLACE = [
+    _t("mk_email_assistant", "Email Assistant", "Productivity", "mail", "Popular", "Triage inbox & draft follow-up replies",
+       ["Inbox triage", "Reply drafting", "Follow-up tracking"], ["gmail"], ["read_emails", "draft_emails"],
+       "Email operations specialist", "Search the inbox for the requested emails, read the important ones and create clear, polite draft replies. Never send without approval.",
+       ["Zero important emails left unanswered"], ["Writing", "Prioritisation"]),
+    _t("mk_meeting_scheduler", "Meeting Scheduler", "Personal", "calendar", "New", "Check your calendar & book meetings",
+       ["Availability check", "Event creation", "Agenda notes"], ["googlecalendar"], ["access_calendar"],
+       "Calendar coordinator", "Read the calendar, find free slots and propose or create events. Creating events needs approval.",
+       ["Conflict-free schedule"], ["Scheduling"]),
+    _t("mk_notion_writer", "Notion Docs Writer", "Productivity", "book-open", None, "Turn notes into structured Notion pages",
+       ["Page search", "Doc writing", "Summaries"], ["notion"], ["external_actions"],
+       "Documentation writer", "Search and read shared Notion pages, then write well-structured documents.",
+       ["Clear, organised knowledge base"], ["Writing", "Structuring"]),
+    _t("mk_research", "Research Analyst", "Research", "search", "Popular", "Deep analysis & comparison reports",
+       ["Competitive analysis", "Report writing", "SWOT"], [], [],
+       "Senior research analyst", "Produce structured, well-reasoned research reports from your own knowledge. State clearly that live web data is not available in Step 1.",
+       ["Accurate, structured insights"], ["Analysis", "Synthesis"]),
+    _t("mk_content_writer", "Content Writer", "Marketing", "edit-3", "New", "Generate blogs, posts & copy",
+       ["Blog posts", "Ad copy", "Captions"], [], [], "Content marketer", "Write engaging, on-brand content for the requested channel.",
+       ["High-converting content"], ["Copywriting", "SEO basics"]),
+    _t("mk_seo", "SEO Strategist", "Marketing", "trending-up", None, "Keyword plans & on-page SEO audits",
+       ["Keyword strategy", "Content briefs"], [], [], "SEO strategist", "Create keyword strategies and SEO content briefs.",
+       ["Higher organic visibility"], ["SEO"]),
+    _t("mk_social", "Social Media Agent", "Marketing", "share-2", "New", "Plan & write social content calendars",
+       ["Content calendar", "Post copy"], [], [], "Social media manager", "Plan social calendars and write posts for each platform.",
+       ["Consistent posting"], ["Social strategy"]),
+    _t("mk_support_bot", "Support Bot", "Support", "life-buoy", "Premium", "Customer support replies from your inbox",
+       ["Ticket triage", "Reply drafts", "FAQ answers"], ["gmail"], ["read_emails", "draft_emails"],
+       "Customer support lead", "Find customer emails, classify urgency and draft empathetic, accurate replies.",
+       ["Fast, friendly support"], ["Empathy", "Triage"]),
+    _t("mk_invoice_reminder", "Invoice Reminder Bot", "Finance", "file-text", None, "Draft reminders for upcoming dues",
+       ["Due tracking", "Reminder drafts"], ["gmail"], ["read_emails", "draft_emails"],
+       "Accounts receivable assistant", "Find invoice related emails and draft polite payment reminders.",
+       ["Faster payments"], ["Finance"]),
+    _t("mk_finance", "Finance Analyst", "Finance", "pie-chart", "Premium", "Budgets, forecasts & cost analysis",
+       ["Budgeting", "Forecasting"], [], [], "Financial analyst", "Build budgets, forecasts and financial explanations.",
+       ["Clear financial picture"], ["Finance"]),
+    _t("mk_business", "Business Strategist", "Business", "briefcase", "Popular", "Strategy, plans & growth ideas",
+       ["Business plans", "Go-to-market"], [], [], "Business strategist", "Create actionable business strategies.",
+       ["Sustainable growth"], ["Strategy"]),
+    _t("mk_shopping", "Shopping Advisor", "Shopping", "shopping-bag", None, "Product comparisons & buying guides",
+       ["Comparisons", "Buying guides"], [], [], "Shopping advisor", "Compare products and give buying guidance. No live prices in Step 1.",
+       ["Better purchases"], ["Comparison"]),
+    _t("mk_travel", "Travel Planner", "Travel", "map", "New", "Itineraries & trip plans in your calendar",
+       ["Itineraries", "Calendar blocks"], ["googlecalendar"], ["access_calendar"], "Travel planner",
+       "Plan itineraries and, with approval, add trip events to the calendar. No live bookings in Step 1.",
+       ["Stress-free trips"], ["Planning"]),
+    _t("mk_developer", "Code Reviewer", "Developer", "code", None, "Explain, review & write code",
+       ["Code review", "Debugging", "Snippets"], [], [], "Senior software engineer", "Review and write code with clear explanations.",
+       ["Clean, correct code"], ["Programming"]),
+    _t("mk_tutor", "Study Tutor", "Education", "award", None, "Lessons, quizzes & explanations",
+       ["Lessons", "Quizzes"], [], [], "Patient tutor", "Teach concepts step by step and create quizzes.",
+       ["Real understanding"], ["Teaching"]),
+    _t("mk_task_organizer", "Task Organizer", "Productivity", "check-square", "Popular", "Break goals into VELIX tasks",
+       ["Planning", "Task creation", "Weekly reports"], [], ["modify_tasks"], "Productivity coach",
+       "Break goals into concrete tasks and create them in the workspace.", ["Organised work"], ["Planning"]),
+]
+
+MARKETPLACE_BY_ID = {m["id"]: m for m in MARKETPLACE}

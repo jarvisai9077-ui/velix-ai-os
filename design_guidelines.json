@@ -1,0 +1,185 @@
+{
+  "app_name": "VELIX",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "An ultra-clean, spatial, and light-geometric AI OS command center that feels like glass and frosted acrylic over a warm neutral base.",
+  "color": {
+    "light": {
+      "surface": "#EEF0EC",
+      "onSurface": "#111111",
+      "surfaceSecondary": "#FFFFFF",
+      "onSurfaceSecondary": "#111111",
+      "surfaceTertiary": "#E2E5E0",
+      "onSurfaceTertiary": "#111111",
+      "surfaceInverse": "#111111",
+      "onSurfaceInverse": "#FFFFFF",
+      "brand": "#111111",
+      "onBrand": "#FFFFFF",
+      "brandPrimary": "#111111",
+      "onBrandPrimary": "#FFFFFF",
+      "brandSecondary": "#333333",
+      "onBrandSecondary": "#FFFFFF",
+      "brandTertiary": "#E5E7E5",
+      "onBrandTertiary": "#111111",
+      "success": "#22C55E",
+      "onSuccess": "#FFFFFF",
+      "warning": "#EAB308",
+      "onWarning": "#FFFFFF",
+      "error": "#EF4444",
+      "onError": "#FFFFFF",
+      "info": "#8B5CF6",
+      "onInfo": "#FFFFFF",
+      "premium": "#3B82F6",
+      "onPremium": "#FFFFFF",
+      "border": "#DCDEDC",
+      "borderStrong": "#B8BAB8",
+      "divider": "#E8EAE8",
+      "muted": "#737573"
+    },
+    "dark": {
+      "surface": "#121312",
+      "onSurface": "#EEEEEE",
+      "surfaceSecondary": "#1C1E1C",
+      "onSurfaceSecondary": "#EEEEEE",
+      "surfaceTertiary": "#262826",
+      "onSurfaceTertiary": "#EEEEEE",
+      "surfaceInverse": "#EEEEEE",
+      "onSurfaceInverse": "#111111",
+      "brand": "#EEEEEE",
+      "onBrand": "#111111",
+      "brandPrimary": "#EEEEEE",
+      "onBrandPrimary": "#111111",
+      "brandSecondary": "#CCCCCC",
+      "onBrandSecondary": "#111111",
+      "brandTertiary": "#2E302E",
+      "onBrandTertiary": "#EEEEEE",
+      "success": "#22C55E",
+      "onSuccess": "#FFFFFF",
+      "warning": "#F59E0B",
+      "onWarning": "#111111",
+      "error": "#EF4444",
+      "onError": "#FFFFFF",
+      "info": "#A78BFA",
+      "onInfo": "#111111",
+      "premium": "#60A5FA",
+      "onPremium": "#111111",
+      "border": "#333533",
+      "borderStrong": "#4A4D4A",
+      "divider": "#2A2C2A",
+      "muted": "#8A8D8A"
+    }
+  },
+  "typography": {
+    "displayFontFamily": "Outfit",
+    "textFontFamily": "Outfit",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24,
+      "3xl": 32
+    }
+  },
+  "spacing": {
+    "rule": "Generous and spatial padding. UI elements frame content subtly without dominating. Maintain large outer margins.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 16,
+    "pill": 999
+  },
+  "shadow_tier": "1",
+  "navigation": "bottom_tabs",
+  "icon_set": "Feather",
+  "glassmorphism": {
+    "enabled": "true",
+    "do's": [
+      "Use frosted glass on the floating bottom nav pill over the surface.",
+      "Use very subtle blur/frosted effect on cards if scrolling behind them."
+    ],
+    "dont's": [
+      "Do not use heavy blur that sacrifices readability. Text must contrast sharply."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Dashboard (Home)",
+      "purpose": "AI Command Center offering quick actions, live agent status, and top-level stats.",
+      "states": {
+        "loading": "Skeleton frosted cards over the #EEF0EC background.",
+        "empty": "N/A - Dashboard always has base functionality.",
+        "error": "Centered clean error message with a retry black pill."
+      },
+      "layout": "Header with 'V Velix' text, bell, and avatar. Below header: Quick Actions row (circular surfaceSecondary buttons + one solid brandPrimary '+' button). Below that: Stats row with large numerals. Below that: Active Agents 2-column grid."
+    },
+    {
+      "name": "Agent Marketplace",
+      "purpose": "Discover and install new AI agents via pill search and categorized tabs.",
+      "states": {
+        "loading": "Skeleton grids.",
+        "empty": "No agents found illustration.",
+        "error": "Error fetching marketplace."
+      },
+      "layout": "Pill search bar -> Category scrollable tabs (Active is brandPrimary text, inactive muted) -> 2-col agent cards with colored badges (red/lime/blue) and full-width 'Install Now' pills."
+    },
+    {
+      "name": "Integrations (Apps)",
+      "purpose": "Manage connected services (Gmail, Calendar, Notion).",
+      "states": {
+        "loading": "Skeleton list.",
+        "empty": "No integrations available.",
+        "error": "Failed to load integrations."
+      },
+      "layout": "List or Grid of frosted cards displaying app logos, description, and 'Connected' (light green pill) or 'Connect' (light lavender pill) buttons."
+    }
+  ],
+  "images": {
+    "user_avatar": {
+      "url": "https://images.unsplash.com/photo-1789972449452-b5d1009f7794?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzB8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBoZWFkc2hvdCUyMHBvcnRyYWl0JTIwc3F1YXJlfGVufDB8fHx8MTc5NzY2NTI4Nnww&ixlib=rb-4.1.0&q=85",
+      "alt": "User Profile Avatar"
+    },
+    "gmail_logo": {
+      "url": "",
+      "alt": "Gmail Logo (Fallback: Initials GM in surfaceTertiary circle)",
+      "fallback_query": "Gmail logo png transparent"
+    },
+    "notion_logo": {
+      "url": "",
+      "alt": "Notion Logo (Fallback: Initials NO in surfaceTertiary circle)",
+      "fallback_query": "Notion logo png transparent"
+    },
+    "calendar_logo": {
+      "url": "",
+      "alt": "Google Calendar Logo (Fallback: Initials GC in surfaceTertiary circle)",
+      "fallback_query": "Google Calendar logo png transparent"
+    }
+  },
+  "instructions_to_main_agent": [
+    "STRICT ADHERENCE: You must implement the specific color palette exactly. #EEF0EC for the light background, #FFFFFF with rounded ~16px corners for cards.",
+    "Typography: Use Outfit (thin/light weights) for display headers, preserving the geometric, airy feel of the reference image.",
+    "Navigation: Build a custom floating bottom nav pill (light frosted). The active tab must be a fully rounded (pill) black button with a white icon and uppercase label, while inactive tabs are just icons.",
+    "Cards: Use 2-column layouts for agents and marketplace. Include small tinted pills for statuses exactly as requested (e.g., green for runs today, red for paused).",
+    "Missing Logos: Since Unsplash cannot return brand logos (Gmail, Notion, Calendar), default to using Tier 3 Initials (e.g., 'GM', 'NO', 'GC') inside a brandTertiary circular container, but architect the Image component to accept actual logo URLs if updated later.",
+    "Theme Support: Use the explicitly defined 'light' and 'dark' dictionaries. In Dark Mode, the background becomes a dark greenish-black (#121312) to adapt the brand properly without just inverting."
+  ]
+}
